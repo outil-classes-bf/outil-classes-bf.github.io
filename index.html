@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Classes et enseignants</title>
+  <meta name="description" content="Outil d'aide à la décision : répartition des classes et des enseignants du primaire public au Burkina Faso, 2017-2031.">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:wght@400;700&family=Andika:wght@400;700&display=swap">
+  <link rel="stylesheet" href="style.css?v=61">
+</head>
+<body>
+  <header class="entete">
+    <div class="ligne-titre">
+      <h1>Classes et enseignants du primaire public</h1>
+      <div class="reglages-barre" aria-label="Affichage">
+        <div class="ligne-reglage"><span class="nom-reglage">Thème</span>
+          <span class="affichage" role="group" aria-label="Thème">
+            <button type="button" data-fond="blanc" aria-pressed="false">Blanc</button>
+            <button type="button" data-fond="noir" aria-pressed="false">Noir</button>
+          </span>
+        </div>
+        <div class="ligne-reglage"><span class="nom-reglage">Mode</span>
+          <span class="affichage" role="group" aria-label="Mode">
+            <button type="button" data-couleurs="standard" aria-pressed="false">Standard</button>
+            <button type="button" data-couleurs="daltonien" aria-pressed="false" title="Couleurs adaptées aux personnes daltoniennes">Daltonien</button>
+          </span>
+          <select id="type-daltonisme" aria-label="Type de daltonisme" title="Type de daltonisme">
+            <option value="deuteranopie" title="Rouge-vert, la forme la plus fréquente">Deutéranopie</option>
+            <option value="protanopie" title="Rouge-vert : le rouge paraît sombre">Protanopie</option>
+            <option value="tritanopie" title="Bleu-jaune, rare">Tritanopie</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <p class="sous-titre">Où ouvrir des classes, avec quels enseignants et quelles salles, de 2025 à 2031 · Burkina Faso, 45 provinces (découpage des annuaires DGESS) · données 2017-2018 à 2024-2025</p>
+  </header>
+
+  <div class="barre-onglets">
+    <nav class="onglets" role="tablist" aria-label="Écrans">
+      <button role="tab" aria-selected="true" data-ecran="situation">La situation actuelle</button>
+      <button role="tab" aria-selected="false" data-ecran="simulateur">Le simulateur</button>
+      <button role="tab" aria-selected="false" data-ecran="fiche">Fiche province</button>
+      <button role="tab" aria-selected="false" data-ecran="frise">La frise</button>
+      <button role="tab" aria-selected="false" data-ecran="reglages">Les réglages</button>
+      <button role="tab" aria-selected="false" data-ecran="methode">Méthode et sources</button>
+    </nav>
+
+  </div>
+
+  <main>
+    <p id="chargement" class="chargement" role="status">Chargement des données et des bibliothèques… (quelques secondes si la connexion est lente)</p>
+    <!-- 1. La situation actuelle -->
+    <section id="ecran-situation" class="ecran actif" role="tabpanel">
+      <div class="but-ecran"><span class="numero">1</span><div><p><b>Le constat, où agir, et quoi faire à la prochaine rentrée.</b></p><p class="quoi">D'abord les chiffres clés, puis la carte de la priorité de chaque province, puis « Ce qu'il faut faire » : le plan de la rentrée. Un clic sur une province (sur la carte ou sur un nom souligné ↗) ouvre sa fiche ; le bouton « ← Revenir » vous ramène ici.</p></div></div>
+      <div class="tuiles" id="tuiles"></div>
+      <div class="grille-accueil">
+        <figure class="carte-bloc">
+          <figcaption>
+            <span class="titre-fig">Priorité de chaque province <span class="note">(cliquez pour ouvrir sa fiche)</span></span>
+            <label class="curseur">Année <input type="range" id="annee-carte" min="0" max="7" step="1" value="7"><output id="annee-carte-txt"></output></label>
+          </figcaption>
+          <div id="carte" class="carte" role="img" aria-label="Carte des 45 provinces colorées par classe de priorité"></div>
+          <div class="legende" id="legende-carte"></div>
+          <p class="note" id="comparaison-officielle"></p>
+        </figure>
+        <section class="bloc a-faire" id="a-faire">
+          <h2>Ce qu'il faut faire</h2>
+          <div id="a-faire-resume" class="a-faire-resume">Calcul du plan…</div>
+          <p><a href="#simulateur" class="lien-plan">Voir le plan détaillé, province par province et année par année →</a></p>
+        </section>
+      </div>
+      <section class="bloc alertes-bloc">
+        <h3>Les alertes de 2024-2025 : le problème, et la solution</h3>
+        <div id="alertes" class="liste-alertes"></div>
+      </section>
+
+      <div class="etape-suivante"><a href="#simulateur">Étape suivante : Ajuster le plan dans le simulateur →</a></div>
+    </section>
+
+    <!-- 2. La frise -->
+    <section id="ecran-frise" class="ecran" role="tabpanel" hidden>
+      <div class="but-ecran"><span class="numero">4</span><div><p><b>L'évolution de chaque province, année par année, depuis 2017-2018, et le détail des enseignants, classes et salles.</b></p><p class="quoi">Une ligne qui passe au rouge montre une province qui bascule. Plus bas : l'évolution des enseignants et le bilan classes, enseignants et salles.</p></div></div>
+      <div class="filtres">
+        <label>Afficher <select id="frise-variable"></select></label>
+        <span class="note">Chaque case : une province, une année. Survolez ou touchez une case pour le détail ; un clic sur un nom ouvre la fiche de la province.</span>
+      </div>
+      <div class="legende" id="legende-frise"></div>
+      <div class="frise-defile"><table id="frise" class="frise"></table></div>
+      <h2 class="titre-section">Les enseignants, les classes et les salles en détail</h2>
+      <figure class="graphe-bloc">
+          <figcaption><span class="titre-fig">Enseignants du public : plus nombreux, mais moins devant une classe</span></figcaption>
+          <div class="graphe"><canvas id="g-enseignants" aria-label="Évolution du nombre d'enseignants du public et de ceux qui tiennent une classe, 2017-18 à 2024-25"></canvas></div>
+          <p class="note">Source : annuaires DGESS du primaire, tableau « enseignants par fonction ». Les autres sont des directeurs, ou des titulaires et suppléants sans classe à eux (voir le tableau ci-dessous).</p>
+        </figure>
+      <div class="bloc">
+        <div class="filtres"><h3>Classes, enseignants et salles</h3><label>Année <select id="bilan-annee"></select></label></div>
+        <div id="bilan-classes"></div>
+      </div>
+      <div class="etape-suivante"><a href="#reglages">Étape suivante : Ajuster les règles de priorité →</a></div>
+    </section>
+
+    <!-- 3. Le simulateur -->
+    <section id="ecran-simulateur" class="ecran" role="tabpanel" hidden>
+      <div class="but-ecran"><span class="numero">2</span><div><p><b>Le plan de 2025-2026 à 2030-2031, recalculé selon vos choix.</b></p><p class="quoi">Changez le budget, les plafonds ou les règles à gauche : le plan et les recommandations se mettent à jour en moins d'une seconde.</p></div></div>
+      <div class="simu">
+        <form id="commandes" class="commandes" onsubmit="return false">
+          <h2>Les réglages du plan</h2>
+          <label>Argent pour les salles, par an <output data-pour="argent"></output>
+            <input type="range" id="argent" min="0" max="30" step="0.5" value="5"></label>
+          <p class="note">Repère : de 3 Md (État seul) à 12 Md par an (avec les partenaires, dont le projet REPAIR de la Banque mondiale).</p>
+          <label>Postes de nouveaux enseignants, par an <output data-pour="postes"></output>
+            <input type="range" id="postes" min="0" max="5000" step="100" value="2000"></label>
+          <p class="note">Repère : 3 090 élèves-maîtres recrutés par concours ENEP en 2024.</p>
+          <label>Part des recrutements prévus réellement effectués <output data-pour="respect"></output>
+            <input type="range" id="respect" min="20" max="100" step="5" value="100"></label>
+          <label>Enseignants sans classe gardés en réserve <output data-pour="reserve"></output>
+            <input type="range" id="reserve" min="0" max="60" step="5" value="20"></label>
+          <label>Enseignants envoyés dans une autre province de la région, au plus, par an <output data-pour="redeploiement"></output>
+            <input type="range" id="redeploiement" min="0" max="100" step="5" value="100"></label>
+          <fieldset>
+            <legend>Plafond d'élèves par classe</legend>
+            <label>2025 à 2027 <select id="plafond-1"></select></label>
+            <label>2027 à 2029 <select id="plafond-2"></select></label>
+            <label>2029 à 2031 <select id="plafond-3"></select></label>
+          </fieldset>
+          <fieldset>
+            <legend>Double flux (deux groupes par salle, deux enseignants)</legend>
+            <label class="case"><input type="checkbox" id="df" checked> Autorisé, en dernier recours</label>
+            <label>Jusqu'à <select id="df-fin"></select></label>
+            <label class="case"><input type="checkbox" id="df-fermetures"> Aussi dans les provinces avec fermetures</label>
+            <label class="case"><input type="checkbox" id="definitives" checked> Une classe ouverte reste ouverte jusqu'en 2031</label>
+          </fieldset>
+          <fieldset>
+            <legend>Sécurité</legend>
+            <label>Scénario <select id="securite">
+              <option value="reprise">Reprise observée (34 % de l'écart par an)</option>
+              <option value="figee">Plus aucune réouverture</option>
+              <option value="retour">Retour plus rapide</option></select></label>
+            <label>À partir de <select id="securite-debut"></select></label>
+            <label>Part de l'écart rattrapée chaque année <output data-pour="securite-rythme"></output>
+              <input type="range" id="securite-rythme" min="20" max="100" step="5" value="60"></label>
+            <p class="note">L'écart, c'est ce qui manque à une province pour retrouver ses élèves d'avant la crise (2018-2019). Les élèves qui reviennent retrouvent les salles de leurs écoles. Avant l'année choisie, la reprise observée s'applique. Dans tous les cas, une province ne gagne pas plus de 20 % d'élèves en un an.</p>
+          </fieldset>
+          <fieldset>
+            <legend>Coûts</legend>
+            <label>Abri temporaire (ETA) <output data-pour="cout-eta"></output>
+              <input type="range" id="cout-eta" min="1" max="6" step="0.1" value="3"></label>
+            <label>Salle en dur <output data-pour="cout-dur"></output>
+              <input type="range" id="cout-dur" min="10" max="20" step="0.1" value="15.7"></label>
+          </fieldset>
+          <p class="etat" id="etat-calcul" aria-live="polite"></p>
+          <button type="button" id="bouton-courbe" class="bouton">Que rapporte chaque milliard de plus ?</button>
+        </form>
+        <div class="resultats">
+          <div class="tuiles" id="tuiles-plan"></div>
+          <div class="bloc recommandations">
+            <div class="filtres">
+              <h3>Ce que le plan recommande</h3>
+              <label>Année <select id="reco-annee"></select></label>
+              <button type="button" id="export-plan" class="bouton-discret">Télécharger le plan des 45 provinces (CSV)</button>
+            </div>
+            <div id="reco-resume"></div>
+            <ul id="reco-liste" class="liste-reco"></ul>
+            <details class="suite" id="reco-suite" hidden><summary></summary><ul id="reco-liste-suite" class="liste-reco"></ul></details>
+          </div>
+          <figure class="graphe-bloc">
+            <figcaption><span class="titre-fig">Élèves en surnombre (au-delà du plafond), sans action et avec le plan</span></figcaption>
+            <div class="graphe"><canvas id="g-surnombre"></canvas></div>
+            <p class="note" id="note-surnombre"></p>
+          </figure>
+          <figure class="graphe-bloc" id="bloc-courbe" hidden>
+            <figcaption><span class="titre-fig">Que rapporte chaque milliard de plus ? Élèves en surnombre sur 6 ans, selon l'argent mis chaque année dans les salles</span></figcaption>
+            <div class="graphe"><canvas id="g-courbe"></canvas></div>
+            <p class="note" id="note-courbe"></p>
+          </figure>
+          <div class="bloc">
+            <h3>Les moyens mobilisés, année par année</h3>
+            <div class="tableau-defile"><table id="t-moyens" class="tableau"></table></div>
+          </div>
+        </div>
+      </div>
+      <div class="etape-suivante"><a href="#fiche">Étape suivante : Voir la fiche d'une province →</a></div>
+    </section>
+
+    <!-- 4. Les réglages -->
+    <section id="ecran-reglages" class="ecran" role="tabpanel" hidden>
+      <div class="but-ecran"><span class="numero">5</span><div><p><b>Les règles qui décident de la priorité de chaque province.</b></p><p class="quoi">Pour les experts : retirer une variable une année, changer un seuil, corriger une province avec une justification.</p></div></div>
+      <div class="bloc">
+        <h3>1. Les variables et leurs seuils</h3>
+        <div class="tableau-defile"><table id="t-variables" class="tableau"></table></div>
+      </div>
+      <div class="bloc">
+        <h3>2. Retirer une variable ou changer son seuil pour une année</h3>
+        <form id="f-annee" class="formulaire" onsubmit="return false">
+          <label>Année <select id="pa-annee"></select></label>
+          <label>Variable <select id="pa-variable"></select></label>
+          <label>Action <select id="pa-action"><option value="retirer">la retirer cette année</option><option value="seuil">changer son seuil</option></select></label>
+          <label>Nouveau seuil <input type="number" id="pa-seuil" step="any"></label>
+          <button type="button" id="pa-ajouter" class="bouton">Appliquer</button>
+        </form>
+        <ul id="l-par-annee" class="liste"></ul>
+      </div>
+      <div class="bloc">
+        <h3>3. Corriger une province à la main</h3>
+        <form id="f-correction" class="formulaire" onsubmit="return false">
+          <label>Année <select id="c-annee"></select></label>
+          <label>Province <select id="c-province"></select></label>
+          <label>Variable <select id="c-variable"></select></label>
+          <label>Valeur <select id="c-valeur"><option value="1">1 (oui)</option><option value="0">0 (non)</option></select></label>
+          <label class="large">Justification <input type="text" id="c-justification" placeholder="Ex. : afflux de déplacés en mars, rapport du préfet" required></label>
+          <label>Auteur <input type="text" id="c-auteur" placeholder="Service ou fonction" required></label>
+          <button type="button" id="c-ajouter" class="bouton">Ajouter la correction</button>
+        </form>
+        <ul id="l-corrections" class="liste"></ul>
+      </div>
+      <div class="bloc">
+        <h3>4. Créer une variable</h3>
+        <form id="f-variable" class="formulaire" onsubmit="return false">
+          <label>Code <input type="text" id="v-code" placeholder="B9" maxlength="6"></label>
+          <label class="large">Nom <input type="text" id="v-nom" placeholder="Salles très surchargées"></label>
+          <label>Indicateur <select id="v-indicateur"></select></label>
+          <label>Sens <select id="v-op"><option>&gt;</option><option>&gt;=</option><option>&lt;</option><option>&lt;=</option></select></label>
+          <label>Seuil <input type="number" id="v-seuil" step="any"></label>
+          <label>Rôle <select id="v-role"><option value="crise">signal de crise</option><option value="surcharge">surcharge</option><option value="salles">manque de salles</option><option value="croissance">croissance durable</option><option value="donneuse">donneuse</option><option value="comparaison">comparaison seulement</option></select></label>
+          <button type="button" id="v-ajouter" class="bouton">Créer la variable</button>
+        </form>
+      </div>
+      <div class="bloc">
+        <h3>Scénarios</h3>
+        <div class="formulaire">
+          <button type="button" id="s-exporter" class="bouton">Enregistrer ce scénario (fichier)</button>
+          <label class="bouton-discret fichier">Ouvrir un scénario <input type="file" id="s-importer" accept=".json,application/json"></label>
+          <button type="button" id="s-reinitialiser" class="bouton-discret">Revenir au scénario de référence</button>
+        </div>
+        <p class="note">Le fichier de scénario est le même que celui des calculs en Python (analyse/parametres) : ce que vous réglez ici est exactement ce que le modèle calcule.</p>
+      </div>
+      <div class="etape-suivante"><a href="#methode">Étape suivante : Voir la méthode et les sources →</a></div>
+    </section>
+
+    <!-- 5. Fiche province -->
+    <section id="ecran-fiche" class="ecran" role="tabpanel" hidden>
+      <div id="retour-fiche" class="retour-fiche non-imprime" hidden></div>
+      <div class="but-ecran"><span class="numero">3</span><div><p><b>Une page par province, à imprimer pour la direction provinciale.</b></p><p class="quoi">Choisissez la province ; la fiche reprend ses chiffres et ce que le plan lui recommande, année par année.</p></div></div>
+      <div class="filtres non-imprime">
+        <label>Province <select id="fiche-province"></select></label>
+        <button type="button" id="imprimer" class="bouton">Imprimer la fiche</button>
+      </div>
+      <article id="fiche" class="fiche"></article>
+      <div class="etape-suivante"><a href="#frise">Étape suivante : Voir l'évolution et le détail des moyens →</a></div>
+    </section>
+
+    <!-- 6. Méthode et sources -->
+    <section id="ecran-methode" class="ecran" role="tabpanel" hidden>
+      <div class="but-ecran"><span class="numero">6</span><div><p><b>D'où viennent les chiffres, comment le plan est calculé, et ses limites.</b></p></div></div>
+      <article class="texte" id="methode"></article>
+    </section>
+  </main>
+
+  <div id="infobulle" class="infobulle" role="tooltip" hidden></div>
+  <footer class="pied">Data Challenge Burkina 2026, édition Éducation · Défi 3 · Données publiques DGESS, INSD, CONASUR, OCHA</footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script type="module" src="app.js?v=61"></script>
+</body>
+</html>
