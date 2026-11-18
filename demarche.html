@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journal de la démarche</title>
+<meta name="description" content="Défi 3 : comment nous avons travaillé, jour par jour, du choix du défi au dépôt. Complément à la documentation officielle.">
+<style>
+  :root { --page: #f6f0e4; --surface: #fffdf8; --texte: #0b1f3a; --texte-2: #3e4a5c; --accent: #0d47a1; --ocre: #e8a33d; --bord: #0b1f3a; --ciel: #e8f4fd; --vert: #2e7d4f; --rouge: #b3261e; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --page: #10161f; --surface: #18212d; --texte: #eef2f7; --texte-2: #b8c3d1; --accent: #8cb8ff; --bord: #8a96a6; --ciel: #1d2b3c; --vert: #6fcf97; --rouge: #ff8a80; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--texte); font-family: "Segoe UI", system-ui, sans-serif; line-height: 1.55; }
+  .bandeau { height: 8px; background: repeating-linear-gradient(90deg, #c8102e 0 40px, #f3b229 40px 80px, #1d7a46 80px 120px, #184f95 120px 160px); }
+  main { max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { color: var(--accent); font-size: 1.9rem; margin: .4rem 0 .3rem; line-height: 1.2; }
+  h2 { color: var(--accent); font-size: 1.25rem; margin: 2rem 0 .6rem; border-bottom: 2px solid var(--ocre); padding-bottom: .2rem; }
+  h3 { font-size: 1.02rem; margin: 1.1rem 0 .3rem; }
+  p, li { margin: 0 0 .5rem; }
+  .avertissement { background: var(--surface); border: 2px solid var(--bord); border-left: 8px solid var(--ocre); border-radius: 4px; padding: .8rem 1rem; margin: 1rem 0 1.4rem; }
+  .jour { background: var(--surface); border: 1px solid var(--bord); border-radius: 4px; padding: .3rem 1rem .6rem; margin: 0 0 1rem; }
+  .date { display: inline-block; background: var(--accent); color: var(--surface); font-weight: 700; border-radius: 3px; padding: .05rem .5rem; font-size: .9rem; }
+  .rejete { color: var(--rouge); font-weight: 700; }
+  .retenu { color: var(--vert); font-weight: 700; }
+  table { border-collapse: collapse; width: 100%; margin: .4rem 0 1rem; font-size: .93rem; background: var(--surface); }
+  th, td { border: 1px solid var(--bord); padding: .35rem .5rem; text-align: left; vertical-align: top; }
+  th { background: var(--ciel); }
+  .tableau { overflow-x: auto; }
+  a { color: var(--accent); }
+  .pied { font-size: .85rem; color: var(--texte-2); margin-top: 2rem; }
+</style>
+</head>
+<body>
+<div class="bandeau"></div>
+<main>
+<p style="color:var(--texte-2);margin:0">DATA CHALLENGE BURKINA 2026 · ÉDITION ÉDUCATION · DÉFI 3</p>
+<h1>Journal de la démarche</h1>
+<p>Comment nous avons travaillé, jour par jour, du choix du défi au dépôt : ce que nous avons décidé, ce que nous avons rejeté, et pourquoi.</p>
+
+<div class="avertissement">
+<p><b>Ceci est un complément, pas la documentation officielle.</b> La documentation officielle de la solution est le <b>PDF déposé</b> (13 pages, fichier « documentation »). Ce journal raconte seulement comment nous y sommes arrivés. En cas de différence, le PDF fait foi.</p>
+<p style="margin:0">Application : <a href="./">ouvrir l'outil</a> · Aucun nom d'équipe ni de membre (évaluation à l'aveugle).</p>
+</div>
+
+<h2>Qui a fait quoi</h2>
+<p>Le fichier fourni par le concours contient des données que nous jugeons sensibles. Nous ne l'avons donc pas confié à l'IA : nous l'avons extrait et nettoyé nous-mêmes, à la main, dans Power Query. Ce que nous avons donné à l'assistant, c'est seulement l'étape suivante : les 3 tableaux une fois nettoyés, pour les assembler, les analyser et construire le modèle. Les annuaires de la DGESS, eux, sont des publications publiques, en libre accès : nous avons lancé des scripts Python pour en extraire les tableaux utiles.</p>
+<div class="tableau"><table>
+<tr><th>Travail</th><th>Fait par</th></tr>
+<tr><td>Question, hypothèses, choix de méthode, options rejetées</td><td>l'équipe</td></tr>
+<tr><td>Extraction et nettoyage du fichier Excel fourni (3 onglets sur 14)</td><td>l'équipe, à la main, dans Power Query ; l'assistant n'a travaillé que sur les 3 tableaux nettoyés</td></tr>
+<tr><td>Lecture des annuaires publics et des autres sources publiques (CONASUR, INSD, OCHA)</td><td>scripts Python écrits avec l'assistant, sur les consignes de l'équipe</td></tr>
+<tr><td>Projections, optimisation, application</td><td>code écrit avec l'assistant, sur les consignes de l'équipe</td></tr>
+<tr><td>Documentation</td><td>rédigée avec l'assistant, relue et validée par l'équipe</td></tr>
+</table></div>
+
+<h2>Jour par jour</h2>
+
+<div class="jour">
+<h3><span class="date">7 novembre</span> Choisir le défi, écrire la note d'intention</h3>
+<ul>
+<li>Lecture du site et des trois défis, puis comparaison sur cinq critères notés sur 5 (données disponibles, impact réel au Burkina, faisabilité, originalité, usage après le concours) : décrochage 19/25, disparités d'accès 18/25, répartition des moyens 20/25. <span class="retenu">Retenu</span> : le Défi 3, avec l'insécurité comme contrainte, parce que c'est là qu'un outil peut changer une décision chaque année.</li>
+<li>Note d'intention : chaque chiffre vérifié sur sa source d'origine. Une affirmation de départ (« les villes ont trop d'enseignants ») a été <span class="rejete">retirée</span> : le tableau de bord de la DGESS montre 59 élèves par enseignant en ville contre 46 en rural.</li>
+<li>Essai d'une carte d'accessibilité (OpenStreetMap et WorldPop). <span class="rejete">Écartée ensuite</span> : OpenStreetMap recense mal les écoles (100 % des enfants « à plus de 3 km » dans le Banwa, 7 % dans le Loroum).</li>
+</ul>
+</div>
+
+<div class="jour">
+<h3><span class="date">13 novembre</span> Les règles, le nettoyage, le diagnostic</h3>
+<ul>
+<li>Lecture du Document du challenge : données sensibles, nommage des fichiers, évaluation à l'aveugle. Décision : nettoyer nous-mêmes le fichier fourni, code d'équipe neutre « E00 » dans les noms de fichiers.</li>
+<li>Nettoyage du fichier fourni, à la main, dans Power Query : 3 onglets utiles sur 14, cellules parasites cachées en très petite police retirées (une note piège, repérée et supprimée), mise en forme, contrôles (garçons + filles = total ; régions = national ; 13 558 écoles en 2023-24, comme la DGESS).</li>
+<li>Lecture des 8 annuaires publics (2017-18 à 2024-25), passage de 13 à 17 régions, déplacés internes, rapports sur les écoles fermées, projections de population.</li>
+<li>Cible : <span class="rejete">rejeté</span> « 50 élèves par maître partout dès maintenant » (hors de portée, et cela cache l'urgence) ; <span class="retenu">retenu</span> un plafond qui baisse avec le temps (60, puis 55, puis 50), comme trajectoire vers la norme officielle de 40.</li>
+<li>Levier : <span class="rejete">rejeté</span> comme levier principal le redéploiement des maîtres « en trop » prévu dans notre note d'intention : il n'y en a que 679, dont 415 dans le Sud-Ouest.</li>
+<li>Ce qui existe déjà (redéploiement des écoles fermées, espaces temporaires d'apprentissage, liste des 19 provinces) : nous ne le réinventons pas, nous le rendons pilotable année par année.</li>
+<li><b>Notre idée : des variables « oui / non » recalculées chaque année</b>, parce que la crise se déplace (des provinces avec de la marge en 2017-18 sont passées en urgence en quelques années). La liste officielle sert à comparer, jamais au calcul.</li>
+<li><b>Découverte</b> : l'annuaire classe aussi les enseignants par fonction. Le public a 10 % d'enseignants de plus qu'en 2017-18, mais 13 % de moins devant une classe.</li>
+</ul>
+</div>
+
+<div class="jour">
+<h3><span class="date">14 novembre</span> Le modèle et la première application</h3>
+<ul>
+<li>Objectif du modèle : pour un budget donné, sortir le plus d'enfants possible des classes au-dessus du plafond, et montrer ce que rapporte chaque milliard de plus.</li>
+<li>Double flux : <span class="rejete">rejeté</span> à un seul maître (résultats en baisse au Sénégal et au Togo) ; <span class="retenu">retenu</span> à deux enseignants, en dernier recours, compté à moitié, interdit par défaut là où des écoles ont fermé.</li>
+<li>Choix entre abri temporaire et salle en dur : aucune règle écrite n'existait ; la nôtre : abri là où le besoin vient des déplacés, salle en dur là où la population va durablement croître.</li>
+<li>Classes sous paillote (promises dans la note d'intention) ; première version de l'application en ligne ; premier paquet de dépôt.</li>
+</ul>
+</div>
+
+<div class="jour">
+<h3><span class="date">15 novembre</span> Relecture, corrections, tests</h3>
+<ul>
+<li><b>Correction importante</b> : compter les enseignants vraiment sans classe (titulaires + suppléants − ceux qui tiennent une classe), et non tous les suppléants, dont beaucoup tiennent déjà une classe. Résultat : 15 463 enseignants sans classe en 2024-25, contre 2 221 en 2017-18.</li>
+<li>Redéploiement dans la même région : <span class="rejete">rejeté</span> un pourcentage arbitraire de mutation ; <span class="retenu">retenu</span> une règle de non-dégradation (une province ne donne que ce dont elle n'a pas besoin, en gardant une réserve).</li>
+<li>Une classe ouverte reste ouverte ; scénarios de sécurité ; recommandations écrites en phrases.</li>
+<li>Tests : les sommes des provinces retombent sur les totaux publiés ; l'application et Python donnent les mêmes résultats ; cohérence des affectations (indicateur du diagnostic national).</li>
+<li>Séance de questions avec les organisateurs : finale, format du dépôt, anonymat.</li>
+</ul>
+</div>
+
+<div class="jour">
+<h3><span class="date">16 et 17 novembre</span> Chaque écran relu, une prévision vérifiée</h3>
+<ul>
+<li>Relecture de l'application écran par écran, avec une règle : la première page « décide de tout », sans surcharge ni répétition ; problème et solution distingués par la couleur ; chaque nom de province ouvre sa fiche, avec un bouton pour revenir ; mode daltonien pour les trois formes de daltonisme.</li>
+<li><b>Une prévision vérifiée sur une année cachée</b> : les annuaires s'arrêtent en 2024-25. Nous avons calé la formule sur 2022-23 → 2023-24 seulement, puis prévu 2024-25 sans rien changer : +0,3 % pour le pays (contre −5,1 % avec la population seule). Quand l'annuaire 2025-26 paraîtra, on refera la comparaison.</li>
+<li>Une limite trouvée en relisant une fiche : la formule faisait doubler la Tapoa en un an. <span class="retenu">Retenu</span> : au plus +20 % d'élèves par an, valeur choisie sur l'année de calage seule. La Tapoa reste signalée « prévision fragile » sur sa fiche.</li>
+<li>Formules écrites dans l'écran « Méthode », avec un exemple chiffré, pour que chacun puisse refaire le calcul.</li>
+</ul>
+</div>
+
+<div class="jour">
+<h3><span class="date">18 novembre</span> Le rapport et le dépôt</h3>
+<ul>
+<li>Rapport de 13 pages : page de garde, sommaire cliquable, les 6 écrans de l'application en captures, nos points forts, nos limites.</li>
+<li>Application publiée sur deux hébergeurs, sous des adresses neutres (si l'une ne répond pas, l'autre marche).</li>
+<li>Dépôt : 19 fichiers, rangés par étape (collecte, nettoyage, transformation, analyse, interprétation).</li>
+</ul>
+</div>
+
+<h2>Ce que nous avons rejeté, en bref</h2>
+<div class="tableau"><table>
+<tr><th>Option</th><th>Pourquoi nous l'avons écartée</th></tr>
+<tr><td>Viser tout de suite 50 élèves par maître partout</td><td>hors de portée en enseignants et en budget ; cache l'urgence</td></tr>
+<tr><td>Redéployer les maîtres « en trop » comme levier principal</td><td>679 seulement, mal placés</td></tr>
+<tr><td>Un pourcentage arbitraire de mutation</td><td>remplacé par une règle de non-dégradation</td></tr>
+<tr><td>Utiliser la liste officielle des 19 provinces dans le calcul</td><td>on la reproduirait au lieu de la vérifier ; elle sert à comparer</td></tr>
+<tr><td>Le double flux à un seul maître</td><td>effets négatifs observés ailleurs</td></tr>
+<tr><td>La carte d'accessibilité OpenStreetMap</td><td>écoles mal recensées : résultat non fiable</td></tr>
+<tr><td>Prévoir les élèves par la population seule</td><td>−5,1 % sur l'année test, contre +0,3 % avec le rattrapage</td></tr>
+<tr><td>Une règle de reprise « seulement là où elle a commencé »</td><td>impossible à tester sur le passé : nous avons préféré une formule testée, avec un avertissement</td></tr>
+</table></div>
+
+<p class="pied">Complément à la documentation officielle (PDF déposé). Data Challenge Burkina 2026, Défi 3.</p>
+</main>
+</body>
+</html>
