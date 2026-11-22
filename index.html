@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:wght@400;700&family=Andika:wght@400;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=61">
+  <link rel="stylesheet" href="style.css?v=62">
 </head>
 <body>
   <header class="entete">
@@ -35,6 +35,15 @@
         </div>
       </div>
     </div>
+    <p class="aide-video-ligne"><button type="button" id="ouvrir-aide" class="bouton-aide">▶ Aide : apprendre à utiliser l'outil en vidéo (8 min)</button><span class="pastille-nouveau">Nouveau depuis le dépôt</span></p>
+    <dialog id="aide-video" class="aide-video" aria-label="Vidéo de prise en main">
+      <div class="aide-tete"><b>Prendre en main l'outil, écran par écran</b><button type="button" id="fermer-aide" class="bouton-discret">Fermer ✕</button></div>
+      <video id="video-aide" controls preload="none" playsinline poster="aide/tutoriel.jpg">
+        <source src="aide/tutoriel.mp4" type="video/mp4">
+        <track kind="subtitles" src="aide/tutoriel.vtt" srclang="fr" label="Français" default>
+      </video>
+      <p class="note">Chaque écran, chaque tuile, comment chaque chiffre se calcule, avec un exemple : le Loroum. Sous-titrée.</p>
+    </dialog>
     <p class="sous-titre">Où ouvrir des classes, avec quels enseignants et quelles salles, de 2025 à 2031 · Burkina Faso, 45 provinces (découpage des annuaires DGESS) · données 2017-2018 à 2024-2025</p>
   </header>
 
@@ -54,6 +63,13 @@
     <p id="chargement" class="chargement" role="status">Chargement des données et des bibliothèques… (quelques secondes si la connexion est lente)</p>
     <!-- 1. La situation actuelle -->
     <section id="ecran-situation" class="ecran actif" role="tabpanel">
+      <div class="bandeau-enfants" aria-label="Bandeau">
+        <div class="bandeau-texte">
+          <p class="bandeau-titre">Chaque enfant dans une classe, chaque classe avec son enseignant.</p>
+          <p class="bandeau-sous">Primaire public · 45 provinces · plan de la rentrée 2025 à 2031</p>
+        </div>
+        <figure class="bandeau-photo"><img src="images/eleves_ecole_village.jpg" width="1100" height="733" alt="Des élèves d'une école publique de village, au Burkina Faso, lèvent leurs livres sous l'abri de leur classe" loading="eager"><figcaption>Photo : Anthony Labouriaux, <a href="https://commons.wikimedia.org/wiki/File:%C3%89cole_publique_dans_un_village.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 4.0</a></figcaption></figure>
+      </div>
       <div class="but-ecran"><span class="numero">1</span><div><p><b>Le constat, où agir, et quoi faire à la prochaine rentrée.</b></p><p class="quoi">D'abord les chiffres clés, puis la carte de la priorité de chaque province, puis « Ce qu'il faut faire » : le plan de la rentrée. Un clic sur une province (sur la carte ou sur un nom souligné ↗) ouvre sa fiche ; le bouton « ← Revenir » vous ramène ici.</p></div></div>
       <div class="tuiles" id="tuiles"></div>
       <div class="grille-accueil">
@@ -120,6 +136,12 @@
             <input type="range" id="reserve" min="0" max="60" step="5" value="20"></label>
           <label>Enseignants envoyés dans une autre province de la région, au plus, par an <output data-pour="redeploiement"></output>
             <input type="range" id="redeploiement" min="0" max="100" step="5" value="100"></label>
+          <div class="nouveau">
+            <span class="pastille-nouveau">Nouveau depuis le dépôt</span>
+            <label>Départs d'enseignants à remplacer (retraites, démissions), par an <output data-pour="departs"></output>
+              <input type="range" id="departs" min="0" max="5" step="0.5" value="0"></label>
+            <p class="note">À 0 %, l'outil ne compte pas les départs (il faut alors les remplacer en plus). Au-dessus, les remplacements entrent dans les recrues du plan.</p>
+          </div>
           <fieldset>
             <legend>Plafond d'élèves par classe</legend>
             <label>2025 à 2027 <select id="plafond-1"></select></label>
@@ -156,6 +178,7 @@
         </form>
         <div class="resultats">
           <div class="tuiles" id="tuiles-plan"></div>
+          <div class="bloc comparaison nouveau" id="comparaison-regle"></div>
           <div class="bloc recommandations">
             <div class="filtres">
               <h3>Ce que le plan recommande</h3>
@@ -228,6 +251,18 @@
           <button type="button" id="v-ajouter" class="bouton">Créer la variable</button>
         </form>
       </div>
+      <div class="bloc nouveau" id="bloc-maj">
+        <h3>5. Mettre à jour avec un nouvel annuaire <span class="pastille-nouveau">Nouveau depuis le dépôt</span></h3>
+        <p class="quoi">Chaque année, ajoutez les chiffres du nouvel annuaire de la DGESS, une ligne par province. L'outil contrôle le fichier, compare sa prévision aux élèves comptés, puis recalcule les priorités et le plan. Aucun programme à installer.</p>
+        <div class="formulaire">
+          <button type="button" id="maj-modele" class="bouton-discret">Télécharger le modèle à remplir (CSV)</button>
+          <label class="bouton fichier">Charger le fichier du nouvel annuaire <input type="file" id="maj-fichier" accept=".csv,text/csv"></label>
+          <button type="button" id="maj-annuler" class="bouton-discret" hidden>Revenir aux données officielles</button>
+        </div>
+        <div id="maj-rapport" aria-live="polite"></div>
+        <h4>Journal des mises à jour</h4>
+        <ul id="maj-journal" class="liste"></ul>
+      </div>
       <div class="bloc">
         <h3>Scénarios</h3>
         <div class="formulaire">
@@ -264,6 +299,6 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-  <script type="module" src="app.js?v=61"></script>
+  <script type="module" src="app.js?v=62"></script>
 </body>
 </html>

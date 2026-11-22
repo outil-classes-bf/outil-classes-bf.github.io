@@ -124,6 +124,9 @@ export async function calculerPlan(donnees, p, binaires, glpk, options = {}) {
   const c = p.couts, vie = Math.round(c.duree_vie_eta_ans);
   const reserve = p.reserve_suppleants_pct / 100, respect = p.taux_respect_affectation_pct / 100;
   const perteDf = 1 - p.valeur_pedagogique_double_flux_pct / 100;
+  // départs d'enseignants (retraites, démissions) à remplacer : part par an des enseignants en classe (0 = non comptés)
+  const depart = (p.departs_pct ?? 0) / 100;
+  const perte = (g0, j) => Math.round(g0 * (1 - (1 - depart) ** (j + 1)));
   const bin = Object.fromEntries(binaires.filter((l) => l.annee === derniere).map((l) => [l.province, l]));
   // redéploiement : paires de provinces de la même ancienne région (même règle que Python)
   const provs = donnees.provinces;
@@ -152,9 +155,12 @@ export async function calculerPlan(donnees, p, binaires, glpk, options = {}) {
       ajout(n("dispo", i, j), [{ name: n("s", i, j), coef: 1 }, ...envoyes], "<=", dispo);
       if (envoyes.length) ajout(n("envoi", i, j), envoyes, "<=", Math.floor(dispo * partRed));
       ajout(n("suppl", i, j), [{ name: n("s", i, j), coef: 1 }, ...recus, { name: n("o", i, j), coef: -1 }], "<=", 0);
-      const ens = [{ name: n("o", i, j), coef: 1 }, { name: n("s", i, j), coef: -1 }, ...recus.map((x) => ({ ...x, coef: -1 }))];
+      // z : classes dont l'enseignant parti n'est pas remplacé (elles ferment)
+      const pj = perte(g0, j);
+      const ens = [{ name: n("o", i, j), coef: 1 }, { name: n("s", i, j), coef: -1 }, ...recus.map((x) => ({ ...x, coef: -1 })), { name: n("z", i, j), coef: -1 }];
       for (let k = 0; k <= j; k++) ens.push({ name: n("r", i, k), coef: -1 });
-      ajout(n("ens", i, j), ens, "<=", 0);
+      ajout(n("ens", i, j), ens, "<=", -pj);
+      if (pj > 0) ajout(n("zmax", i, j), [{ name: n("z", i, j), coef: 1 }], "<=", pj); else fixe0(n("z", i, j));
       const sal = [{ name: n("o", i, j), coef: 1 }, { name: n("f", i, j), coef: -1 }];
       for (let k = 0; k <= j; k++) sal.push({ name: n("d", i, k), coef: -1 });
       for (let k = Math.max(0, j - vie + 1); k <= j; k++) sal.push({ name: n("e", i, k), coef: -1 });
@@ -162,7 +168,7 @@ export async function calculerPlan(donnees, p, binaires, glpk, options = {}) {
       ajout(n("dfmax", i, j), [{ name: n("f", i, j), coef: 1 }], "<=", s0);
       // une classe ouverte reste ouverte (réglage « classes_definitives »), comme dans Python
       if (p.classes_definitives && j > 0) ajout(n("def", i, j), [{ name: n("o", i, j), coef: 1 }, { name: n("o", i, j - 1), coef: -1 }], ">=", 0);
-      ajout(n("exc", i, j), [{ name: n("x", i, j), coef: 1 }, { name: n("o", i, j), coef: plafond }], ">=",
+      ajout(n("exc", i, j), [{ name: n("x", i, j), coef: 1 }, { name: n("o", i, j), coef: plafond }, { name: n("z", i, j), coef: -plafond }], ">=",
         demande(i, j) - plafond * g0);
       if (!(L.eta && etaPermis)) fixe0(n("e", i, j));
       if (!L.salle_dur) fixe0(n("d", i, j));
@@ -174,7 +180,8 @@ export async function calculerPlan(donnees, p, binaires, glpk, options = {}) {
       obj.push({ name: n("x", i, j), coef: 1 }, { name: n("f", i, j), coef: perteDf * plafond },
         { name: n("r", i, j), coef: 1e-3 * (annees.length - j) }, { name: n("s", i, j), coef: 1e-4 },
         ...envoyes.map((x) => ({ name: x.name, coef: 2e-4 })),
-        { name: n("e", i, j), coef: 1e-9 * c.eta_fcfa }, { name: n("d", i, j), coef: 1e-9 * c.salle_dur_fcfa });
+        { name: n("e", i, j), coef: 1e-9 * c.eta_fcfa }, { name: n("d", i, j), coef: 1e-9 * c.salle_dur_fcfa },
+        { name: n("z", i, j), coef: 1e-2 });
     });
   });
   annees.forEach((a, j) => {
@@ -201,17 +208,18 @@ export async function calculerPlan(donnees, p, binaires, glpk, options = {}) {
   donnees.provinces.forEach((q, i) => {
     const g0 = disponibilite(q).classes;
     annees.forEach((a, j) => {
-      const plafond = p.plafond_par_annee[a], e = demande(i, j), ouv = val(n("o", i, j));
+      const plafond = p.plafond_par_annee[a], e = demande(i, j), ouv = val(n("o", i, j)), z = val(n("z", i, j));
       const eta = val(n("e", i, j)), dur = val(n("d", i, j));
       plan.push({ annee: a, province: q.nom, region: q.region_ancienne, eleves: Math.round(e), plafond,
         suppleants: val(n("s", i, j)), recrues: val(n("r", i, j)), eta, salles_dur: dur,
         redeployes_recus: flux.filter((f) => f.annee === a && f.vers === q.nom).reduce((t, f) => t + f.enseignants, 0),
         redeployes_envoyes: flux.filter((f) => f.annee === a && f.de === q.nom).reduce((t, f) => t + f.enseignants, 0),
-        double_flux: val(n("f", i, j)), classes_supplementaires: ouv, classes_total: g0 + ouv,
+        double_flux: val(n("f", i, j)), classes_supplementaires: ouv, classes_total: g0 + ouv - z,
+        departs: perte(g0, j), departs_non_remplaces: z,
         eleves_par_classe_sans_action: Math.round((e / g0) * 10) / 10,
-        eleves_par_classe_avec_plan: Math.round((e / (g0 + ouv)) * 10) / 10,
+        eleves_par_classe_avec_plan: Math.round((e / (g0 + ouv - z)) * 10) / 10,
         surnombre_sans_action: Math.max(0, Math.round(e - plafond * g0)),
-        surnombre_avec_plan: Math.max(0, Math.round(e - plafond * (g0 + ouv))),
+        surnombre_avec_plan: Math.max(0, Math.round(e - plafond * (g0 + ouv - z))),
         cout_salles_fcfa: eta * c.eta_fcfa + dur * c.salle_dur_fcfa });
     });
   });
@@ -224,11 +232,56 @@ export function synthese(plan) {
   for (const l of plan) {
     const s = (par[l.annee] ??= { annee: l.annee, eleves: 0, surnombre_sans_action: 0, surnombre_avec_plan: 0,
       suppleants: 0, redeployes_recus: 0, recrues: 0, eta: 0, salles_dur: 0, double_flux: 0, cout_salles_fcfa: 0,
-      provinces_sans_action: 0, provinces_avec_plan: 0 });
+      provinces_sans_action: 0, provinces_avec_plan: 0, departs: 0, departs_non_remplaces: 0 });
     for (const k of ["eleves", "surnombre_sans_action", "surnombre_avec_plan", "suppleants", "redeployes_recus", "recrues", "eta",
-      "salles_dur", "double_flux", "cout_salles_fcfa"]) s[k] += l[k];
+      "salles_dur", "double_flux", "cout_salles_fcfa", "departs", "departs_non_remplaces"]) s[k] += l[k] ?? 0;
     if (l.surnombre_sans_action >= 30) s.provinces_sans_action += 1;
     if (l.surnombre_avec_plan >= 30) s.provinces_avec_plan += 1;
   }
   return Object.values(par);
+}
+
+// Règle simple, pour comparer à budget égal : chaque province reçoit sa part de l'argent et des postes
+// au prorata de ses élèves, sans optimisation ni redéploiement. Elle ouvre les classes dont elle a besoin,
+// dans la limite de ses salles (libres, rendues, construites) et de ses enseignants (sans classe, recrues).
+// Salle construite : abri temporaire là où il est permis, sinon salle en dur. Renvoie les totaux par année.
+export function planProrata(donnees, p, binaires) {
+  const annees = donnees.annees_projection, derniere = donnees.annees_historique.at(-1);
+  const lev = leviers(p, annees), c = p.couts, vie = Math.round(c.duree_vie_eta_ans);
+  const reserve = p.reserve_suppleants_pct / 100, respect = p.taux_respect_affectation_pct / 100;
+  const depart = (p.departs_pct ?? 0) / 100;
+  const bin = Object.fromEntries(binaires.filter((l) => l.annee === derniere).map((l) => [l.province, l]));
+  const provs = donnees.provinces;
+  const series = provs.map((q) => serieEleves(p, q, [...(donnees.annees_sans_plan ?? []), ...annees]));
+  const etat = provs.map((q) => {
+    const { classes: g0, disponibles } = disponibilite(q), b = bin[q.nom] ?? {};
+    return { g0, dispo: Math.floor(disponibles * (1 - reserve)), libres: Math.max(0, q.offre_2024.salles - g0),
+      etaPermis: (b.B3 === 1 || b.B4 === 1) && b.B7 !== 1, recrues: 0, dur: 0, eta: [], ouvertes: 0 };
+  });
+  return annees.map((a, j) => {
+    const bud = { ...p.budgets_par_annee.defaut, ...(p.budgets_par_annee[a] ?? {}) };
+    const L = lev[a], plafond = p.plafond_par_annee[a];
+    const total = provs.reduce((t, _, i) => t + series[i].eleves[a], 0);
+    const postes = Math.floor(bud.postes_nouveaux_enseignants * respect);
+    let surnombre = 0, recrues = 0, depense = 0;
+    provs.forEach((_, i) => {
+      const s = etat[i], e = series[i].eleves[a], part = e / total;
+      const r = L.recrutement ? Math.floor(postes * part) : 0;
+      s.recrues += r; recrues += r;
+      const argent = bud.argent_salles_fcfa * part;
+      if (L.eta && s.etaPermis) { const nb = Math.floor(argent / c.eta_fcfa); s.eta.push(nb); depense += nb * c.eta_fcfa; }
+      else if (L.salle_dur) { const nb = Math.floor(argent / c.salle_dur_fcfa); s.dur += nb; s.eta.push(0); depense += nb * c.salle_dur_fcfa; }
+      else s.eta.push(0);
+      const etaVivants = s.eta.slice(Math.max(0, j - vie + 1)).reduce((t, x) => t + x, 0);
+      const salles = s.libres + series[i].salles[a] + s.dur + etaVivants;
+      const enseignants = s.dispo + s.recrues - Math.round(s.g0 * (1 - (1 - depart) ** (j + 1)));
+      const perdues = Math.max(0, -enseignants);
+      const besoin = Math.max(0, Math.ceil((e - plafond * (s.g0 - perdues)) / plafond));
+      let ouv = Math.min(besoin, salles, Math.max(0, enseignants));
+      if (p.classes_definitives) ouv = Math.max(ouv, Math.min(s.ouvertes, salles, Math.max(0, enseignants)));
+      s.ouvertes = ouv;
+      surnombre += Math.max(0, Math.round(e - plafond * (s.g0 + ouv - perdues)));
+    });
+    return { annee: a, surnombre, recrues, depense };
+  });
 }

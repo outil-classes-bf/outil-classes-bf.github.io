@@ -20,6 +20,8 @@
   --vert: #2e7d4f;
   --serie-1: #00409f;
   --serie-2: #c4522f;
+  --nouveau: #6b3fa0;       /* violet : ce qui a été ajouté depuis le dépôt */
+  --nouveau-fond: #f3ecfa;
   --sans-action: #b9ad98;
   /* classes de priorité : palette de statut, toujours avec un libellé */
   --urgence: #b3261e;
@@ -40,7 +42,7 @@
     color-scheme: dark;
     --page: #0a1628; --surface: #12233d; --ciel: #0f2742; --texte: #f6f0e4; --texte-2: #c9bca6;
     --discret: #8f8676; --grille: #24364f; --axe: #3a4c66; --bord: #c9bca6; --ombre: #f2a93b;
-    --accent: #6fa3f0; --sur-accent: #0a1628; --serie-1: #6fa3f0; --serie-2: #e07b55; --sans-action: #5d6b80;
+    --accent: #6fa3f0; --sur-accent: #0a1628; --serie-1: #6fa3f0; --serie-2: #e07b55; --sans-action: #5d6b80; --nouveau: #c8a6f0; --nouveau-fond: #1f1a3a;
     --stable: #6b7a90; --oui: #6fa3f0; --non: #1a2b45; --lettre-stable: #ffffff;
   }
 }
@@ -48,7 +50,7 @@
   color-scheme: dark;
   --page: #0a1628; --surface: #12233d; --ciel: #0f2742; --texte: #f6f0e4; --texte-2: #c9bca6;
   --discret: #8f8676; --grille: #24364f; --axe: #3a4c66; --bord: #c9bca6; --ombre: #f2a93b;
-  --accent: #6fa3f0; --sur-accent: #0a1628; --serie-1: #6fa3f0; --serie-2: #e07b55; --sans-action: #5d6b80;
+  --accent: #6fa3f0; --sur-accent: #0a1628; --serie-1: #6fa3f0; --serie-2: #e07b55; --sans-action: #5d6b80; --nouveau: #c8a6f0; --nouveau-fond: #1f1a3a;
   --stable: #6b7a90; --oui: #6fa3f0; --non: #1a2b45; --lettre-stable: #ffffff;
 }
 
@@ -137,6 +139,9 @@ main { max-width: 1280px; margin: 0 auto; padding: 1.25rem 16px 2rem; }
 .bouton:hover { transform: translate(1px, 1px); box-shadow: 2px 2px 0 var(--ombre); }
 .bouton-discret { background: var(--surface); color: var(--accent); border: 2px solid var(--accent); }
 .fichier input { display: none; }
+.bouton.fichier { color: var(--sur-accent); cursor: pointer; display: inline-block; }
+.bandeau-maj { background: var(--ciel); border-left: 4px solid var(--accent); padding: .6rem .9rem; margin: .75rem 0; }
+.alerte-texte { color: var(--urgence); }
 :focus-visible { outline: 3px solid var(--ocre); outline-offset: 2px; }
 
 .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
@@ -145,6 +150,13 @@ main { max-width: 1280px; margin: 0 auto; padding: 1.25rem 16px 2rem; }
 .tuile .valeur { font-family: var(--titres); font-size: 1.9rem; font-weight: 700; color: var(--accent); }
 .tuile .libelle { color: var(--texte-2); font-size: .9rem; font-weight: 700; }
 .tuile .ecart { color: var(--texte-2); font-size: .85rem; margin-top: .2rem; }
+.comparaison .trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; margin: .6rem 0; }
+.comparaison .trio > div { border: 1.5px solid var(--grille); border-radius: 4px; padding: .6rem .8rem; min-width: 0; }
+.comparaison .trio > .nous { border: 2px solid var(--bord); box-shadow: 4px 4px 0 var(--ombre); }
+.comparaison .libelle { color: var(--texte-2); font-size: .9rem; font-weight: 700; }
+.comparaison .valeur { font-family: var(--titres); font-size: 1.6rem; font-weight: 700; color: var(--texte); }
+.comparaison .nous .valeur { color: var(--accent); }
+.comparaison .ecart { color: var(--texte-2); font-size: .85rem; }
 
 .grille-2 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.25rem; }
 @media (max-width: 900px) { .grille-2 { grid-template-columns: 1fr; } }
@@ -435,3 +447,33 @@ td.nombre { text-align: right; white-space: nowrap; }
 .aide-tuile p { margin: .3rem 0 0; }
 /* fiche : le test de la prévision dans la province */
 .test-province { background: var(--ciel); border-left: 4px solid var(--accent); padding: .5rem .8rem; border-radius: 3px; }
+
+/* Ajouts depuis le dépôt du 18/11 : couleur à part, bordure en tirets et pastille écrite */
+.nouveau { border: 2px dashed var(--nouveau) !important; background: var(--nouveau-fond); box-shadow: none; }
+div.nouveau:not(.bloc) { padding: .55rem .7rem; border-radius: 4px; margin: .4rem 0; }
+.pastille-nouveau { display: inline-block; background: var(--nouveau); color: var(--surface); font-size: .75rem; font-weight: 700;
+  padding: .1rem .5rem; border-radius: 999px; vertical-align: middle; margin-left: .3rem; font-family: var(--texte-police, inherit); }
+div.nouveau:not(.bloc) > .pastille-nouveau { margin: 0 0 .35rem; }
+
+/* Vidéo d'aide (ajout depuis le dépôt, en violet) */
+.aide-video-ligne { margin: .4rem 0 .2rem; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.bouton-aide { font: inherit; font-weight: 700; background: var(--nouveau); color: var(--surface); border: 0; border-radius: 4px; padding: .45rem .9rem; cursor: pointer; }
+.bouton-aide:hover { filter: brightness(1.1); }
+.aide-video { width: min(96vw, 1100px); max-width: 96vw; border: 2px dashed var(--nouveau); border-radius: 6px; background: var(--surface); color: var(--texte); padding: .8rem; }
+.aide-video::backdrop { background: rgba(11, 31, 58, .6); }
+.aide-tete { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+.aide-video video { width: 100%; height: auto; display: block; background: #000; border-radius: 4px; }
+
+/* Bandeau illustré de la première page : couleurs fixes, texte en HTML pour rester lisible partout */
+.bandeau-enfants { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); align-items: center; gap: 0; background: #0b1f3a; border-radius: 6px; overflow: hidden; margin: 0 0 1rem; box-shadow: 5px 5px 0 var(--ombre, #0b1f3a); }
+.bandeau-texte { padding: 1rem 1.4rem; min-width: 0; }
+.bandeau-titre { font-family: "Aleo", Cambria, Georgia, serif; font-weight: 700; color: #ffffff; font-size: clamp(1.15rem, 2.3vw, 1.7rem); line-height: 1.25; margin: 0 0 .4rem; text-wrap: balance; }
+.bandeau-sous { font-family: "Andika", "Trebuchet MS", sans-serif; color: #f2c14e; font-size: clamp(.85rem, 1.3vw, 1rem); margin: 0; }
+.bandeau-enfants .illustration { width: 100%; height: auto; display: block; }
+@media (max-width: 640px) { .bandeau-enfants { grid-template-columns: 1fr; } .bandeau-texte { padding: .9rem 1rem .4rem; } }
+
+.bandeau-photo { position: relative; margin: 0; height: 100%; min-height: 190px; }
+.bandeau-photo img { width: 100%; height: 100%; max-height: 260px; object-fit: cover; object-position: center 35%; display: block; }
+.bandeau-photo figcaption { position: absolute; right: 0; bottom: 0; background: rgba(11, 31, 58, .78); color: #ffffff; font-size: .72rem; padding: .2rem .5rem; }
+.bandeau-photo figcaption a { color: #f2c14e; }
+@media (max-width: 640px) { .bandeau-photo figcaption { left: 0; font-size: .64rem; } }

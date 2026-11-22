@@ -1,6 +1,7 @@
 // Interface de l'application : 6 écrans autour du moteur (moteur.js).
 // Les calculs (binaires et plan) viennent du moteur ; ce fichier ne fait qu'afficher et régler.
-import { calculerBinaires, calculerPlan, synthese, CLASSES } from "./moteur.js?v=61";
+import { calculerBinaires, calculerPlan, synthese, planProrata, CLASSES } from "./moteur.js?v=62";
+import { modeleCsv, verifier, testPrevision, appliquer } from "./miseajour.js?v=62";
 
 const CLE_STOCKAGE = "outil-classes-scenario";
 const LIBELLES = { urgence: "Urgence", surcharge: "Surcharge", vigilance: "Vigilance", stable: "Stable", donneuse: "Donneuse" };
@@ -36,6 +37,9 @@ async function demarrer() {
   // « no-cache » : le navigateur revérifie les données à chaque visite (sinon il peut garder une ancienne version)
   const lire = (f) => fetch(`data/${f}`, { cache: "no-cache" }).then((r) => r.json());
   const [donnees, reference, geo] = await Promise.all([lire("donnees.json"), lire("parametres.json"), lire("provinces.geojson")]);
+  // un annuaire importé par l'utilisateur (Les réglages, bloc 5) est réappliqué à chaque visite
+  const maj = lireStockage(CLE_MAJ);
+  if (maj) { try { appliquer(donnees, maj); etat.maj = maj; } catch { etat.maj = null; } }
   etat.donnees = donnees;
   etat.reference = reference;
   etat.geo = geo;
@@ -53,6 +57,11 @@ async function demarrer() {
   installerFrise();
   installerReglages();
   installerFiche();
+  installerMiseAJour();
+  // vidéo d'aide : s'ouvre dans une fenêtre, se met en pause à la fermeture
+  $("#ouvrir-aide")?.addEventListener("click", () => { const d = $("#aide-video"); d.showModal ? d.showModal() : d.setAttribute("open", ""); });
+  $("#fermer-aide")?.addEventListener("click", () => { $("#video-aide").pause(); $("#aide-video").close(); });
+  $("#aide-video")?.addEventListener("close", () => $("#video-aide").pause());
   ecrireMethode();
   recalculerBinaires();
   $("#chargement")?.remove();
@@ -65,6 +74,65 @@ async function demarrer() {
   const { default: GLPK } = await import("https://cdn.jsdelivr.net/npm/glpk.js@4.0.2/dist/index.js");
   etat.glpk = await GLPK();
   await recalculerPlan();
+}
+
+const CLE_MAJ = "outil-classes-annuaire", CLE_JOURNAL = "outil-classes-journal";
+const lireStockage = (cle) => { try { const s = localStorage.getItem(cle); return s ? JSON.parse(s) : null; } catch { return null; } };
+const ecrireStockage = (cle, v) => { try { if (v === null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(v)); return true; } catch { return false; } };
+
+// Mise à jour par un nouvel annuaire (fichier CSV) : modèle, contrôle, test de la prévision, journal.
+function installerMiseAJour() {
+  const journal = () => lireStockage(CLE_JOURNAL) ?? [];
+  const noter = (texte) => ecrireStockage(CLE_JOURNAL, [{ date: new Date().toLocaleString("fr-FR"), texte }, ...journal()].slice(0, 30));
+  const dessinerJournal = () => {
+    const j = journal();
+    $("#maj-journal").innerHTML = j.length ? j.map((e) => `<li><b>${esc(e.date)}</b> : ${esc(e.texte)}</li>`).join("") : "<li>Aucune mise à jour pour l'instant : l'outil utilise les annuaires officiels jusqu'en 2024-2025.</li>";
+  };
+  dessinerJournal();
+  if (etat.maj) {
+    $("#maj-annuler").hidden = false;
+    const b = document.createElement("div");
+    b.className = "bandeau-maj";
+    b.innerHTML = `Données mises à jour avec l'annuaire <b>${esc(etat.maj.annee)}</b> (fichier « ${esc(etat.maj.fichier)} », le ${esc(etat.maj.date)}). Pour revenir aux données officielles : <a href="#reglages">Les réglages</a>, bloc 5.`;
+    document.querySelector("main")?.prepend(b);
+  }
+  $("#maj-modele").addEventListener("click", () => telecharger(new Blob([modeleCsv(etat.donnees)], { type: "text/csv;charset=utf-8" }),
+    `modele_annuaire_${etat.donnees.annees_historique.at(-1)}.csv`));
+  $("#maj-annuler").addEventListener("click", () => {
+    ecrireStockage(CLE_MAJ, null);
+    noter("Retour aux données officielles (annuaires jusqu'en 2024-2025).");
+    location.reload();
+  });
+  $("#maj-fichier").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = verifier(etat.donnees, await f.text());
+    e.target.value = "";
+    const liste = (titreL, items, classe) => items.length ? `<p class="${classe}"><b>${titreL}</b></p><ul class="liste">${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+    let h = `<h4>Contrôle du fichier « ${esc(f.name)} »</h4>`;
+    h += liste(`${r.erreurs.length} erreur(s) à corriger avant de continuer`, r.erreurs, "alerte-texte");
+    h += liste("À vérifier (n'empêche pas la mise à jour)", r.avertissements, "note");
+    if (r.controles) {
+      const c = r.controles;
+      h += `<p>Année <b>${esc(r.annee ?? "?")}</b> · ${c.provinces} provinces lues · ${fmt(c.eleves)} élèves · ${fmt(c.ecoles)} écoles · ${fmt(c.classes)} classes · ${fmt(c.salles)} salles · ${fmt(c.enseignants_tenant_classe)} enseignants devant une classe · <b>${fmt(c.sans_classe)} titulaires ou suppléants sans classe</b>.</p>`
+        + `<p class="note">Comparez ces totaux à ceux publiés dans l'annuaire avant d'appliquer.</p>`;
+    }
+    const t = !r.erreurs.length && r.annee ? testPrevision(etat.donnees, etat.p, r) : null;
+    if (t) {
+      h += `<h4>Notre prévision a-t-elle marché pour ${esc(t.annee)} ?</h4>`
+        + `<p>Élèves prévus : <b>${fmt(t.prevu)}</b> ; comptés dans le fichier : <b>${fmt(t.compte)}</b> ; écart <b>${t.ecart_pct > 0 ? "+" : ""}${fmt(t.ecart_pct, 1)} %</b>. ${t.a5pct} provinces sur ${t.lignes.length} à 5 % près.</p>`
+        + `<p class="note">Les provinces les moins bien prévues sont listées ci-dessous : leur situation a changé plus vite que la tendance. Après la mise à jour, le plan repart des élèves réellement comptés.</p>`
+        + '<div class="tableau-defile"><table class="tableau">' + tableauHtml([["Province", "Prévus", "Comptés", "Écart"], ...t.lignes.slice(0, 8).map((l) => [titre(l.province), fmt(l.prevu), fmt(l.compte), `${l.ecart_pct > 0 ? "+" : ""}${fmt(l.ecart_pct, 1)} %`])]) + "</table></div>";
+    }
+    if (!r.erreurs.length) h += `<p><button type="button" id="maj-appliquer" class="bouton">Appliquer : ajouter ${esc(r.annee)} et recalculer</button></p>`;
+    $("#maj-rapport").innerHTML = h;
+    $("#maj-appliquer")?.addEventListener("click", () => {
+      const maj = { annee: r.annee, lignes: r.lignes, fichier: f.name, date: new Date().toLocaleDateString("fr-FR") };
+      if (!ecrireStockage(CLE_MAJ, maj)) { $("#maj-rapport").insertAdjacentHTML("beforeend", '<p class="alerte-texte">Ce navigateur ne permet pas d\'enregistrer la mise à jour (navigation privée ?).</p>'); return; }
+      noter(`Annuaire ${r.annee} ajouté (fichier « ${f.name} », ${r.controles.provinces} provinces, ${fmt(r.controles.eleves)} élèves)${t ? ` ; prévision : écart ${t.ecart_pct > 0 ? "+" : ""}${fmt(t.ecart_pct, 1)} %` : ""}.`);
+      location.reload();
+    });
+  });
 }
 
 function chargerScenario() {
@@ -485,6 +553,7 @@ function lireScenarioDansCommandes() {
   $("#securite-rythme").value = sc.rythme_pct;
   $("#cout-eta").value = p.couts.eta_fcfa / 1e6;
   $("#cout-dur").value = p.couts.salle_dur_fcfa / 1e6;
+  $("#departs").value = p.departs_pct ?? 0;
   afficherValeurs();
 }
 
@@ -492,7 +561,7 @@ function afficherValeurs() {
   const v = (id) => +$(`#${id}`).value;
   const textes = {
     argent: `${fmt(v("argent"), 1)} milliards FCFA`, postes: fmt(v("postes")), respect: `${v("respect")} %`,
-    reserve: `${v("reserve")} %`, "securite-rythme": `${v("securite-rythme")} %`, redeploiement: v("redeploiement") >= 100 ? "sans limite" : `${v("redeploiement")} %`, "cout-eta": `${fmt(v("cout-eta"), 1)} M FCFA`, "cout-dur": `${fmt(v("cout-dur"), 1)} M FCFA`,
+    reserve: `${v("reserve")} %`, departs: v("departs") ? `${fmt(v("departs"), 1)} %` : "non comptés", "securite-rythme": `${v("securite-rythme")} %`, redeploiement: v("redeploiement") >= 100 ? "sans limite" : `${v("redeploiement")} %`, "cout-eta": `${fmt(v("cout-eta"), 1)} M FCFA`, "cout-dur": `${fmt(v("cout-dur"), 1)} M FCFA`,
   };
   for (const [k, t] of Object.entries(textes)) document.querySelector(`output[data-pour="${k}"]`).textContent = t;
   $("#df-fin").disabled = !$("#df").checked;
@@ -507,6 +576,7 @@ function ecrireCommandesDansScenario() {
   for (const a of ap) delete p.budgets_par_annee[a];
   p.taux_respect_affectation_pct = v("respect");
   p.reserve_suppleants_pct = v("reserve");
+  p.departs_pct = v("departs");
   p.redeploiement_region_pct = v("redeploiement");
   ap.forEach((a, i) => { p.plafond_par_annee[a] = v(`plafond-${1 + Math.floor(i / 2)}`); });
   const defaut = { ...p.leviers_par_annee.defaut, double_flux: $("#df").checked, double_flux_si_fermetures: $("#df-fermetures").checked };
@@ -555,6 +625,20 @@ function dessinerPlan() {
       `Abri temporaire (ETA) : ${fmt(etat.p.couts.eta_fcfa / 1e6, 1)} M FCFA, il dure 3 ans ; salle en dur : ${fmt(etat.p.couts.salle_dur_fcfa / 1e6, 1)} M FCFA. Les enseignants déjà payés ne coûtent rien de plus.`],
   ].map(([l, v, e, aide]) => `<div class="tuile"><div class="libelle">${l}</div><div class="valeur">${v}</div><div class="ecart">${e}</div>
     <details class="aide-tuile"><summary>Comment c'est calculé ?</summary><p>${aide}</p></details></div>`).join("");
+
+  // à budget égal, une règle simple (au prorata des élèves) : ce que rapporte l'optimisation
+  const regle = planProrata(etat.donnees, etat.p, etat.binaires);
+  const totR = (k) => regle.reduce((x, l) => x + l[k], 0);
+  const sa = tot("surnombre_sans_action"), sp = tot("surnombre_avec_plan"), sr = totR("surnombre");
+  const pct = (x) => fmt(100 - (100 * x) / Math.max(1, sa));
+  $("#comparaison-regle").innerHTML = `<h3>À budget égal, notre plan face à une règle simple <span class="pastille-nouveau">Nouveau depuis le dépôt</span></h3>
+    <p class="quoi">Même argent pour les salles, mêmes postes de recrues. La règle simple partage tout au prorata des élèves de chaque province, sans optimisation ni redéploiement.</p>
+    <div class="trio">
+      <div><div class="libelle">Ne rien faire</div><div class="valeur">${fmt(sa)}</div><div class="ecart">élèves en surnombre sur 6 ans</div></div>
+      <div><div class="libelle">Règle simple (au prorata)</div><div class="valeur">${fmt(sr)}</div><div class="ecart">−${pct(sr)} % ; ${fmt(totR("recrues"))} postes distribués</div></div>
+      <div class="nous"><div class="libelle">Notre plan optimisé</div><div class="valeur">${fmt(sp)}</div><div class="ecart">−${pct(sp)} % ; ${fmt(tot("recrues"))} recrues</div></div>
+    </div>
+    <p class="note">${sp < sr ? `À moyens égaux, la règle simple laisse ${fmt(sr / Math.max(1, sp), 1)} fois plus d'élèves au-dessus du plafond : elle met de l'argent et des postes là où il n'en faut pas, et ne déplace pas les enseignants sans classe.` : "Avec ces réglages, la règle simple fait aussi bien que le plan."}</p>`;
 
   graphe("g-surnombre", { type: "bar", data: { labels: ap, datasets: [
     { label: "Sans action", data: s.map((l) => l.surnombre_sans_action), backgroundColor: css("--sans-action"), borderRadius: 4, maxBarThickness: 28 },
